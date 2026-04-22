@@ -138,6 +138,8 @@ export function buildTauriMockScript(opts?: {
 
       // Track PTY sessions for assertions
       window.__TAURI_MOCK_PTY_SESSIONS__ = new Map();
+      // Track PTY writes for assertions (each entry: { sessionId, data })
+      window.__TAURI_MOCK_PTY_WRITES__ = [];
 
       window.__TAURI_INTERNALS__ = {
         invoke(cmd, args) {
@@ -175,6 +177,8 @@ export function buildTauriMockScript(opts?: {
             return Promise.resolve();
           }
           if (cmd === "pty_write") {
+            const { sessionId, data } = args || {};
+            window.__TAURI_MOCK_PTY_WRITES__.push({ sessionId, data });
             return Promise.resolve();
           }
           if (cmd === "pty_resize") {

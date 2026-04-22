@@ -16,3 +16,9 @@ Feature: Terminal I/O
   Scenario: Mock PTY output appears in terminal buffer
     When I wait for PTY output
     Then the terminal buffer should contain "user@mock"
+
+  Scenario: Shift+Enter sends ESC+CR to the PTY
+    When I wait for PTY output
+    And I focus the terminal pane
+    And I press Shift+Enter in the terminal
+    Then the last PTY write should be the base64 of "\x1b\r"
