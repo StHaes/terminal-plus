@@ -138,16 +138,22 @@ export function buildTauriMockScript(opts?: {
 
       // Track PTY sessions for assertions
       window.__TAURI_MOCK_PTY_SESSIONS__ = new Map();
+      // Track PTY writes for assertions (each entry: { sessionId, data })
+      window.__TAURI_MOCK_PTY_WRITES__ = [];
 
       window.__TAURI_INTERNALS__ = {
         invoke(cmd, args) {
           // Plugin-style commands: "plugin:event|listen", "plugin:event|unlisten", etc.
           if (cmd === "plugin:event|listen") {
             const { event, handler } = args || {};
+            // Tauri's listen() passes handler as a number id from
+            // transformCallback; the real function is at window["_" + id].
+            // Accept a raw function too, for defensiveness.
+            const callback = typeof handler === "function" ? handler : window["_" + handler];
             const id = nextListenerId++;
             if (!listeners.has(event)) listeners.set(event, new Set());
             listeners.get(event).add(id);
-            listenerCallbacks.set(id, { event, callback: handler });
+            listenerCallbacks.set(id, { event, callback });
             return Promise.resolve(id);
           }
           if (cmd === "plugin:event|unlisten") {
@@ -175,6 +181,8 @@ export function buildTauriMockScript(opts?: {
             return Promise.resolve();
           }
           if (cmd === "pty_write") {
+            const { sessionId, data } = args || {};
+            window.__TAURI_MOCK_PTY_WRITES__.push({ sessionId, data });
             return Promise.resolve();
           }
           if (cmd === "pty_resize") {

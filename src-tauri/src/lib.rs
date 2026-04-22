@@ -3,10 +3,18 @@ mod git;
 mod pty;
 
 use pty::manager::PtyManager;
+use tauri::menu::Menu;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // On macOS, Cmd+C / Cmd+V / Cmd+X only route to the focused
+        // webview element when the app has a menu with the corresponding
+        // Edit items. Without a menu, paste into xterm's hidden textarea
+        // silently does nothing. Menu::default() installs the standard
+        // app / Edit / View / Window / Help menus with the clipboard
+        // shortcuts wired up.
+        .menu(|handle| Menu::default(handle))
         .plugin(tauri_plugin_shell::init())
         .manage(PtyManager::new())
         .invoke_handler(tauri::generate_handler![

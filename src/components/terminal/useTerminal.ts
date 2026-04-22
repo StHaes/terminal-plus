@@ -73,6 +73,31 @@ export function useTerminal({ sessionId, cwd, onTitleChange }: UseTerminalOption
       term.loadAddon(new WebLinksAddon());
       term.open(el);
 
+      // Shift+Enter → send ESC+CR ("\x1b\r") instead of the default CR.
+      // TUI apps (Claude Code CLI, iPython, fish, etc.) interpret this as
+      // insert-newline. Plain Enter still sends \r and submits.
+      //
+      // preventDefault is required: xterm.js also has a textarea `input`
+      // listener that reads the textarea's content after keys are inserted
+      // by the browser, normalizes \n to \r, and emits it. Without
+      // preventDefault, Shift+Enter produces two PTY writes (our \x1b\r
+      // plus an extra \r from that path).
+      term.attachCustomKeyEventHandler((e) => {
+        if (
+          e.type === "keydown" &&
+          e.key === "Enter" &&
+          e.shiftKey &&
+          !e.ctrlKey &&
+          !e.metaKey &&
+          !e.altKey
+        ) {
+          e.preventDefault();
+          ptyWrite(sessionId, "\x1b\r").catch(() => {});
+          return false;
+        }
+        return true;
+      });
+
       // Custom link provider for .md files
       term.registerLinkProvider({
         provideLinks(lineNumber, callback) {
@@ -131,7 +156,7 @@ export function useTerminal({ sessionId, cwd, onTitleChange }: UseTerminalOption
                     activate() {
                       const esc = dirName.replace(/'/g, "'\\''");
                       const cmd = `cd '${esc}' && ls\n`;
-                      ptyWrite(sessionId, btoa(cmd)).catch(() => {});
+                      ptyWrite(sessionId, cmd).catch(() => {});
                     },
                   });
                 }
@@ -162,7 +187,7 @@ export function useTerminal({ sessionId, cwd, onTitleChange }: UseTerminalOption
       if (disposed) return;
 
       dataDisposable = term.onData((data) => {
-        ptyWrite(sessionId, btoa(data)).catch(() => {});
+        ptyWrite(sessionId, data).catch(() => {});
       });
 
       onPtyOutput(sessionId, (base64Data) => {

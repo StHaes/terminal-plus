@@ -48,3 +48,33 @@ Then("the terminal buffer should contain {string}", async function (this: Termin
 
   expect(result.ok).toBe(true);
 });
+
+When("I focus the terminal pane", async function (this: TerminalPlusWorld) {
+  // xterm.js owns a hidden textarea; clicking the body gives it focus.
+  await this.page.click(S.terminalBody);
+  // Give xterm a tick to route focus into its textarea
+  await this.page.waitForTimeout(100);
+});
+
+When("I press Shift+Enter in the terminal", async function (this: TerminalPlusWorld) {
+  await this.page.keyboard.press("Shift+Enter");
+  // Let the async ptyWrite resolve and be recorded
+  await this.page.waitForTimeout(100);
+});
+
+Then("the last PTY write should be the base64 of {string}", async function (this: TerminalPlusWorld, literal: string) {
+  // The feature-file string "\x1b\r" arrives here as the literal 6-char
+  // string "\\x1b\\r". Decode it to the raw 2 bytes ESC (0x1b) + CR (0x0d).
+  const rawBytes = literal
+    .replace(/\\x([0-9a-fA-F]{2})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)))
+    .replace(/\\r/g, "\r")
+    .replace(/\\n/g, "\n");
+  const expectedBase64 = Buffer.from(rawBytes, "binary").toString("base64");
+
+  const writes = await this.page.evaluate(() => {
+    return (window as any).__TAURI_MOCK_PTY_WRITES__ as Array<{ sessionId: string; data: string }>;
+  });
+
+  expect(writes.length).toBeGreaterThan(0);
+  expect(writes[writes.length - 1].data).toBe(expectedBase64);
+});
