@@ -92,7 +92,7 @@ export function useTerminal({ sessionId, cwd, onTitleChange }: UseTerminalOption
           !e.altKey
         ) {
           e.preventDefault();
-          ptyWrite(sessionId, btoa("\x1b\r")).catch(() => {});
+          ptyWrite(sessionId, "\x1b\r").catch(() => {});
           return false;
         }
         return true;
@@ -156,7 +156,7 @@ export function useTerminal({ sessionId, cwd, onTitleChange }: UseTerminalOption
                     activate() {
                       const esc = dirName.replace(/'/g, "'\\''");
                       const cmd = `cd '${esc}' && ls\n`;
-                      ptyWrite(sessionId, btoa(cmd)).catch(() => {});
+                      ptyWrite(sessionId, cmd).catch(() => {});
                     },
                   });
                 }
@@ -187,7 +187,7 @@ export function useTerminal({ sessionId, cwd, onTitleChange }: UseTerminalOption
       if (disposed) return;
 
       dataDisposable = term.onData((data) => {
-        ptyWrite(sessionId, btoa(data)).catch(() => {});
+        ptyWrite(sessionId, data).catch(() => {});
       });
 
       onPtyOutput(sessionId, (base64Data) => {

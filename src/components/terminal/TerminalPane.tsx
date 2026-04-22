@@ -109,7 +109,7 @@ export const TerminalPane = memo(function TerminalPane({
           if (!isInside(e.payload.position.x, e.payload.position.y)) return;
 
           const text = e.payload.paths.map(escapeShellPath).join(" ");
-          ptyWrite(sessionId, btoa(text)).catch(() => {});
+          ptyWrite(sessionId, text).catch(() => {});
         }
       )
     );

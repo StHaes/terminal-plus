@@ -18,11 +18,24 @@ export async function ptyCreate(
   });
 }
 
+// UTF-8-safe base64 encoder. Plain btoa() throws on any char outside
+// Latin1 (U+0000–U+00FF), so it fails on emoji, arrows, accented
+// characters, CJK — every Unicode paste. Encode as UTF-8 bytes first,
+// then base64.
+function utf8ToBase64(text: string): string {
+  const bytes = new TextEncoder().encode(text);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
 export async function ptyWrite(
   sessionId: string,
-  data: string
+  text: string
 ): Promise<void> {
-  await invoke("pty_write", { sessionId, data });
+  await invoke("pty_write", { sessionId, data: utf8ToBase64(text) });
 }
 
 export async function ptyResize(
