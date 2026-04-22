@@ -48,7 +48,7 @@ export function TabBar({ onOpenSettings, onOpenShortcuts, settingsOpen, shortcut
   return (
     <div className="tab-bar" data-tauri-drag-region>
       {/* macOS-style window controls */}
-      <div className="tab-bar__traffic-lights">
+      <div className="tab-bar__traffic-lights" data-tauri-drag-region>
         <button
           className="tab-bar__traffic-btn tab-bar__traffic-btn--close"
           onClick={handleWindowClose}
@@ -66,7 +66,7 @@ export function TabBar({ onOpenSettings, onOpenShortcuts, settingsOpen, shortcut
         />
       </div>
 
-      <div className="tab-bar__tabs">
+      <div className="tab-bar__tabs" data-tauri-drag-region>
         {leaves.map((leaf, i) => {
           const session = sessions[leaf.sessionId];
           const title = session?.title || `Terminal ${i + 1}`;
@@ -82,7 +82,7 @@ export function TabBar({ onOpenSettings, onOpenShortcuts, settingsOpen, shortcut
           );
         })}
       </div>
-      <div className="tab-bar__actions">
+      <div className="tab-bar__actions" data-tauri-drag-region>
         <button
           className="tab-bar__btn"
           onClick={handleSplitH}
